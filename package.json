@@ -21,5 +21,8 @@
     "version:bump": "node tools/version-manager.mjs bump",
     "release": "semantic-release",
     "release:dry-run": "semantic-release --dry-run"
+  },
+  "overrides": {
+    "@semantic-release/npm": "file:./tools/stubs/semantic-release-npm"
   }
 }
