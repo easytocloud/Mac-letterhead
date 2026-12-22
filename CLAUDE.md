@@ -27,7 +27,7 @@ make build-dxt          # Build the Desktop Extension (.mcpb) for Claude for mac
 ```bash
 make test-unit          # Run unit tests with default Python version
 make test-unit-py3.11   # Run unit tests with specific Python version
-make test-all-unit      # Run unit tests across all Python versions (3.11, 3.12)
+make test-all-unit      # Run unit tests across all Python versions (3.11–3.14)
 ```
 
 **Rendering Tests (document generation validation):**
@@ -217,7 +217,7 @@ make test-all → make publish
 - PyObjC frameworks (Cocoa, Quartz) for macOS integration
 - PyMuPDF for PDF analysis and margin detection
 - ReportLab for fallback PDF generation
-- WeasyPrint for high-quality Markdown rendering, with Markdown/pycmarkgfm, HTML5lib, and Pygments for parsing/highlighting
+- WeasyPrint for high-quality Markdown rendering, with Markdown/cmarkgfm, HTML5lib, and Pygments for parsing/highlighting
 
 **Optional Dependencies**
 - MCP (Model Context Protocol) for AI tool integration — the `[mcp]` extra
@@ -225,7 +225,7 @@ make test-all → make publish
 
 **Python Support**
 - Requires Python ≥3.11
-- Currently tested with Python 3.11, 3.12
+- Currently tested with Python 3.11, 3.12, 3.13, 3.14 (PRs run 3.11 and 3.14; the release workflow runs all four)
 
 ### File Structure Patterns
 
