@@ -1,0 +1,9 @@
+{
+  "name": "@semantic-release/npm",
+  "version": "13.99.0",
+  "private": true,
+  "description": "Stub: this project does not publish to npm. Avoids installing the bundled npm CLI and its advisories.",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.js"
+}
