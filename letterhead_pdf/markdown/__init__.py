@@ -8,7 +8,7 @@ works, and capability flags are accessible from the package root.
 from letterhead_pdf.markdown.processor import (  # noqa: F401
     MarkdownProcessor,
     MARKDOWN_AVAILABLE,
-    PYCMARKGFM_AVAILABLE,
+    GFM_AVAILABLE,
     WEASYPRINT_AVAILABLE,
     PYGMENTS_AVAILABLE,
 )

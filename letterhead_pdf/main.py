@@ -186,7 +186,7 @@ def merge_md_command(args: argparse.Namespace) -> int:
         # Check backend availability
         import importlib.util
         weasyprint_available = importlib.util.find_spec("weasyprint") is not None
-        pycmarkgfm_available = importlib.util.find_spec("pycmarkgfm") is not None
+        gfm_available = importlib.util.find_spec("cmarkgfm") is not None
         
         # Handle PDF backend selection
         if pdf_backend == 'weasyprint' and not weasyprint_available:
@@ -199,10 +199,10 @@ def merge_md_command(args: argparse.Namespace) -> int:
             return 1
 
         # Handle Markdown backend selection
-        if markdown_backend == 'gfm' and not pycmarkgfm_available:
+        if markdown_backend == 'gfm' and not gfm_available:
             error_msg = (
                 "GitHub Flavored Markdown backend requested but not available. This indicates a broken "
-                "installation — pycmarkgfm is a core dependency. Try reinstalling: uvx --reinstall mac-letterhead"
+                "installation — cmarkgfm is a core dependency. Try reinstalling: uvx --reinstall mac-letterhead"
             )
             logger.error("GFM backend requested but not available")
             print(error_msg)
@@ -210,7 +210,7 @@ def merge_md_command(args: argparse.Namespace) -> int:
 
         # Log backend selections
         final_pdf_backend = 'weasyprint' if (pdf_backend == 'weasyprint' or (pdf_backend == 'auto' and weasyprint_available)) else 'reportlab'
-        final_markdown_backend = 'gfm' if (markdown_backend == 'gfm' or (markdown_backend == 'auto' and pycmarkgfm_available)) else 'standard'
+        final_markdown_backend = 'gfm' if (markdown_backend == 'gfm' or (markdown_backend == 'auto' and gfm_available)) else 'standard'
 
         logger.info(f"Using PDF backend: {final_pdf_backend}")
         logger.info(f"Using Markdown backend: {final_markdown_backend}")
