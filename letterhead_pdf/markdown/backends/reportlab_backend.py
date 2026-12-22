@@ -30,6 +30,7 @@ def render(html_content: str, output_path: str, margins: dict, page_size) -> Non
         pageCompression=0,
     )
 
-    flowables = markdown_to_flowables(html_content, styles)
+    frame_padding = 12  # SimpleDocTemplate's frame insets content by 6pt per side
+    flowables = markdown_to_flowables(html_content, styles, available_width=doc.width - frame_padding)
     doc.build(flowables)
     logger.info(f"ReportLab wrote PDF: {output_path}")

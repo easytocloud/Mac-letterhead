@@ -773,7 +773,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0.0" },
     { name = "python-dotenv", marker = "extra == 'mcp'", specifier = ">=1.2.2" },
     { name = "python-multipart", marker = "extra == 'mcp'", specifier = ">=0.0.26" },
-    { name = "reportlab", specifier = ">=3.6.0" },
+    { name = "reportlab", specifier = ">=4.0.0" },
     { name = "starlette", marker = "extra == 'mcp'", specifier = ">=0.49.1" },
     { name = "tinycss2", specifier = ">=1.5.0" },
     { name = "weasyprint", specifier = ">=70.0" },
