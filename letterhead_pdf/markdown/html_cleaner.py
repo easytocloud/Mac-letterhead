@@ -49,48 +49,6 @@ def clean_html_for_reportlab(html_content: str) -> str:
     return html_content
 
 
-def process_list_items(list_type: str, lines: list, start_index: int, nesting_level: int = 0):
-    """Walk HTML lines starting at start_index, collecting <li> items until </ul> or </ol>.
-
-    Returns (items, new_index) where items is a list of dicts with keys
-    'text', 'nesting_level', 'has_nested'.
-    """
-    items = []
-    i = start_index
-
-    while i < len(lines):
-        line = lines[i].strip()
-
-        if line.startswith('<li>'):
-            text = line.replace('<li>', '').replace('</li>', '')
-            j = i + 1
-            while (j < len(lines)
-                   and not lines[j].strip().endswith('</li>')
-                   and lines[j].strip() not in ('</ul>', '</ol>')):
-                text += ' ' + lines[j].strip()
-                j += 1
-            if j < len(lines) and lines[j].strip().endswith('</li>'):
-                text += ' ' + lines[j].strip().replace('</li>', '')
-                i = j
-
-            text = text.replace('<strong>', '<b>').replace('</strong>', '</b>')
-            text = text.replace('<em>', '<i>').replace('</em>', '</i>')
-            text = text.replace('<code>', '<font face="Courier">').replace('</code>', '</font>')
-
-            items.append({
-                'text': text,
-                'nesting_level': nesting_level,
-                'has_nested': '<ul>' in text or '<ol>' in text,
-            })
-
-        elif line in ('</ul>', '</ol>'):
-            break
-
-        i += 1
-
-    return items, i
-
-
 def _calculate_normalized_indent(current_indent: int, indent_stack: list) -> int:
     """Return the 4-space-normalised indent for current_indent given the running stack."""
     if current_indent == 0:
