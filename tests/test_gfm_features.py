@@ -26,7 +26,7 @@ from typing import Dict, List, Tuple, Optional
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from letterhead_pdf.markdown_processor import MarkdownProcessor, PYCMARKGFM_AVAILABLE
+from letterhead_pdf.markdown_processor import MarkdownProcessor, GFM_AVAILABLE
 from letterhead_pdf.pdf_merger import PDFMerger
 
 # Test configuration
@@ -48,9 +48,9 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
         cls.logger = logging.getLogger(__name__)
         
         # Track if GFM is available
-        cls.gfm_available = PYCMARKGFM_AVAILABLE
+        cls.gfm_available = GFM_AVAILABLE
         if not cls.gfm_available:
-            cls.logger.warning("pycmarkgfm not available, some tests will be skipped")
+            cls.logger.warning("cmarkgfm not available, some tests will be skipped")
     
     @classmethod
     def _create_test_letterhead(cls) -> str:
@@ -77,13 +77,13 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
         return str(letterhead_path)
     
     def test_gfm_backend_availability(self):
-        """Test that pycmarkgfm backend is available and working."""
+        """Test that cmarkgfm backend is available and working."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         # Test direct import
-        import pycmarkgfm
-        html = pycmarkgfm.gfm_to_html("~~test~~")
+        import cmarkgfm
+        html = cmarkgfm.github_flavored_markdown_to_html("~~test~~")
         self.assertIn('<del>', html)
         self.assertIn('test', html)
         self.assertIn('</del>', html)
@@ -100,7 +100,7 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
     def test_processor_explicit_modes(self):
         """Test explicit GFM mode selection."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         # Test explicit GFM mode
         gfm_processor = MarkdownProcessor(use_gfm=True)
@@ -111,14 +111,26 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
         self.assertFalse(std_processor.use_gfm)
         
         # Test impossible mode (GFM requested but not available)
-        with unittest.mock.patch('letterhead_pdf.markdown.processor.PYCMARKGFM_AVAILABLE', False):
+        with unittest.mock.patch('letterhead_pdf.markdown.processor.GFM_AVAILABLE', False):
             fallback_processor = MarkdownProcessor(use_gfm=True)
             self.assertFalse(fallback_processor.use_gfm)
     
+    def test_fenced_code_language_class(self):
+        """Stylesheets target <code class="language-x">, not <pre lang="x">."""
+        html = MarkdownProcessor(use_gfm=True).md_to_html("```python\nx = 1\n```\n")
+        self.assertIn('<pre><code class="language-python">', html)
+
+    def test_task_items_marked_at_every_level(self):
+        """defaults.css uses data-gfm-task to hide bullets, including nested tasks."""
+        html = MarkdownProcessor(use_gfm=True).md_to_html(
+            "- [x] a\n  - [ ] b\n- plain\n\n`<li><input type=\"checkbox\"`\n")
+        self.assertEqual(html.count('<li data-gfm-task='), 2)
+        self.assertIn('<li>plain</li>', html)
+
     def test_strikethrough_processing(self):
         """Test strikethrough text processing."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         processor = MarkdownProcessor(use_gfm=True)
         
@@ -137,7 +149,7 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
     def test_task_list_processing(self):
         """Test task list processing."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         processor = MarkdownProcessor(use_gfm=True)
         
@@ -163,7 +175,7 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
     def test_nested_task_lists(self):
         """Test nested task list processing."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         processor = MarkdownProcessor(use_gfm=True)
         
@@ -191,7 +203,7 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
     def test_table_checkbox_processing(self):
         """Test that checkboxes in table cells are properly converted"""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         processor = MarkdownProcessor(use_gfm=True)
         
@@ -219,7 +231,7 @@ class TestGitHubFlavoredMarkdown(unittest.TestCase):
     def test_mixed_content_with_gfm(self):
         """Test mixed content including GFM features."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         processor = MarkdownProcessor(use_gfm=True)
         
@@ -259,7 +271,7 @@ Code with `~~not strikethrough~~` in backticks."""
     def test_gfm_vs_standard_markdown(self):
         """Test differences between GFM and standard markdown."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         test_markdown = """~~strikethrough~~ text
 - [x] task item
@@ -288,7 +300,7 @@ Code with `~~not strikethrough~~` in backticks."""
     def test_html_cleaning_for_reportlab(self):
         """Test HTML cleaning for ReportLab compatibility."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         processor = MarkdownProcessor(use_gfm=True)
         
@@ -314,7 +326,7 @@ Code with `~~not strikethrough~~` in backticks."""
     def test_end_to_end_pdf_generation(self):
         """Test complete pipeline from GFM markdown to PDF."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         processor = MarkdownProcessor(use_gfm=True)
         
@@ -361,7 +373,7 @@ Regular list:
     def test_performance_comparison(self):
         """Test performance difference between GFM and standard markdown."""
         if not self.gfm_available:
-            self.skipTest("pycmarkgfm not available")
+            self.skipTest("cmarkgfm not available")
         
         sections = []
         for i in range(50):
@@ -407,9 +419,9 @@ class TestGFMIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Set up integration test class."""
-        cls.gfm_available = PYCMARKGFM_AVAILABLE
+        cls.gfm_available = GFM_AVAILABLE
         if not cls.gfm_available:
-            cls.skipTest("pycmarkgfm not available")
+            cls.skipTest("cmarkgfm not available")
         
         cls.test_letterhead_path = TestGitHubFlavoredMarkdown._create_test_letterhead()
     

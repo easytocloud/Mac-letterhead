@@ -7,6 +7,7 @@ Orchestrates: markdown parsing → HTML → margin analysis → PDF backend.
 import importlib.util
 import logging
 import os
+import re
 import tempfile
 from typing import Dict, Optional
 
@@ -30,9 +31,9 @@ except ImportError:
     MARKDOWN_AVAILABLE = False
     logger.warning("Standard markdown module not available.")
 
-PYCMARKGFM_AVAILABLE = importlib.util.find_spec("pycmarkgfm") is not None
-if PYCMARKGFM_AVAILABLE:
-    logger.info("pycmarkgfm available for GitHub Flavored Markdown support")
+GFM_AVAILABLE = importlib.util.find_spec("cmarkgfm") is not None
+if GFM_AVAILABLE:
+    logger.info("cmarkgfm available for GitHub Flavored Markdown support")
 
 WEASYPRINT_AVAILABLE = False
 if importlib.util.find_spec("weasyprint") is not None:
@@ -70,6 +71,23 @@ if importlib.util.find_spec("pygments") is not None:
         logger.warning("Pygments import failed — no syntax highlighting.")
 
 
+_GFM_EXTENSIONS = ('table', 'autolink', 'tagfilter', 'strikethrough', 'tasklist')
+_GFM_TASK_ITEM = re.compile(r'<li>(?=<input type="checkbox")')
+
+
+def _gfm_to_html(md_content: str) -> str:
+    """Render GitHub Flavored Markdown to HTML.
+
+    Uses the lower-level cmarkgfm call because github_flavored_markdown_to_html()
+    forces `<pre lang="x">` instead of the `<code class="language-x">` that
+    stylesheets target. Task items get a `data-gfm-task` attribute, which
+    defaults.css (and possibly user CSS) relies on to style them.
+    """
+    from cmarkgfm.cmark import markdown_to_html_with_extensions
+    html = markdown_to_html_with_extensions(md_content, extensions=_GFM_EXTENSIONS)
+    return _GFM_TASK_ITEM.sub('<li data-gfm-task="">', html)
+
+
 # ---------------------------------------------------------------------------
 # MarkdownProcessor
 # ---------------------------------------------------------------------------
@@ -79,12 +97,12 @@ class MarkdownProcessor:
 
     def __init__(self, use_gfm: Optional[bool] = None):
         if use_gfm is None:
-            self.use_gfm = PYCMARKGFM_AVAILABLE
+            self.use_gfm = GFM_AVAILABLE
         else:
-            self.use_gfm = bool(use_gfm) and PYCMARKGFM_AVAILABLE
+            self.use_gfm = bool(use_gfm) and GFM_AVAILABLE
 
         if self.use_gfm:
-            logger.info("Using GitHub Flavored Markdown (pycmarkgfm) backend")
+            logger.info("Using GitHub Flavored Markdown (cmarkgfm) backend")
             self.md = None
         else:
             if not MARKDOWN_AVAILABLE:
@@ -110,8 +128,7 @@ class MarkdownProcessor:
 
     def md_to_html(self, md_content: str) -> str:
         if self.use_gfm:
-            import pycmarkgfm
-            return pycmarkgfm.gfm_to_html(md_content)
+            return _gfm_to_html(md_content)
         return self.md.convert(md_content)
 
     def analyze_page_regions(self, page) -> Dict:

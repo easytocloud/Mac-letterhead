@@ -16,6 +16,8 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: MacOS",
     "Environment :: MacOS X :: Cocoa",
     "Topic :: Office/Business",
@@ -28,9 +30,9 @@ dependencies = [
     "pyobjc-core>=11.1,<14",
     "importlib-resources; python_version < '3.9'",
     "pymupdf>=1.25.4,<3",
-    "reportlab>=3.6.0",
+    "reportlab>=4.0.0",
     "markdown>=3.7",
-    "pycmarkgfm>=1.2.0",
+    "cmarkgfm>=2025.10.22",  # GFM parser (cmark-gfm); has Python 3.13 and 3.14 wheels
     "html5lib>=1.1,<2",
     "weasyprint>=70.0",
     "pillow>=13.0.0",    # Dependabot: multiple Pillow advisories fixed in 13.0.0

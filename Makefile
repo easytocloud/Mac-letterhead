@@ -30,7 +30,7 @@ TEST_LETTERHEAD := $(TEST_OUTPUT_DIR)/test-letterhead.pdf
 INPUT_MD_FILES := $(wildcard $(TEST_INPUT_DIR)/*.md)
 
 # Python versions to test
-PYTHON_VERSIONS := 3.11 3.12
+PYTHON_VERSIONS := 3.11 3.12 3.13 3.14
 
 # Environment setup
 PROJECT_ROOT := $(shell pwd)

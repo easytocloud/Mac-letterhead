@@ -27,7 +27,7 @@ make build-dxt          # Build the Desktop Extension (.mcpb) for Claude for mac
 ```bash
 make test-unit          # Run unit tests with default Python version
 make test-unit-py3.11   # Run unit tests with specific Python version
-make test-all-unit      # Run unit tests across all Python versions (3.11, 3.12)
+make test-all-unit      # Run unit tests across all Python versions (3.11–3.14)
 ```
 
 **Rendering Tests (document generation validation):**
@@ -157,8 +157,8 @@ make test-all → make publish
 - `pdf_analyzer.py`: safe-area detection. `analyze_letterhead` (legacy, returns margins only), `analyze_letterhead_detailed` (returns `{source, rect, margins}`), `analyze_page_safe_area` (per-page), `find_safe_area_annotation` (annotation lookup), `SafeAreaSource` enum, `SAFE_AREA_LABELS`.
 - `preview.py`: `render_safe_area_preview(letterhead, output)` — visualization overlay (cut marks + tint + source label), colour-coded by source. Used by the `preview` CLI command and the droplet's "Preview Safe Area" double-click action.
 - `front_matter.py`: YAML front-matter parser + precedence-aware resolver. `parse(md) -> (fm_dict, body)`, `resolve(fm, explicit=..., server_bound_style=...) -> ResolvedConfig`, `page_numbers_css(position) -> str`. Precedence rule: `explicit > front matter > (nothing at this layer)`. Special case: on style-bound MCP servers, front-matter `style:` is ignored — server binding wins. Supported fields listed in the module docstring and mirrored in the README.
-- `html_cleaner.py`: `clean_html_for_reportlab`, `preprocess_markdown_indentation`, list item processing
-- `flowable_builder.py`: `build_styles`, `markdown_to_flowables`, nested list parsing
+- `html_cleaner.py`: `clean_html_for_reportlab`, `preprocess_markdown_indentation`
+- `flowable_builder.py`: `build_styles`, `markdown_to_flowables` (walks the html5lib tree recursively, so blocks can nest)
 - `backends/weasyprint_backend.py`: WeasyPrint renderer with CSS path validation
 - `backends/reportlab_backend.py`: ReportLab renderer
 - `letterhead_pdf/markdown_processor.py`: backwards-compatibility shim (imports from `markdown/`)
@@ -217,7 +217,7 @@ make test-all → make publish
 - PyObjC frameworks (Cocoa, Quartz) for macOS integration
 - PyMuPDF for PDF analysis and margin detection
 - ReportLab for fallback PDF generation
-- WeasyPrint for high-quality Markdown rendering, with Markdown/pycmarkgfm, HTML5lib, and Pygments for parsing/highlighting
+- WeasyPrint for high-quality Markdown rendering, with Markdown/cmarkgfm, HTML5lib, and Pygments for parsing/highlighting
 
 **Optional Dependencies**
 - MCP (Model Context Protocol) for AI tool integration — the `[mcp]` extra
@@ -225,7 +225,7 @@ make test-all → make publish
 
 **Python Support**
 - Requires Python ≥3.11
-- Currently tested with Python 3.11, 3.12
+- Currently tested with Python 3.11, 3.12, 3.13, 3.14 (PRs run 3.11 and 3.14; the release workflow runs all four)
 
 ### File Structure Patterns
 
