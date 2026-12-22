@@ -7,6 +7,12 @@ import re
 
 logger = logging.getLogger(__name__)
 
+# ReportLab treats these hrefs as named destinations and aborts the whole build
+# when one is undefined. Headings define none, so the link is dropped and its
+# text kept. Nothing is lost: the letterhead merge does not carry links over.
+_INTERNAL_LINK = re.compile(r'<a\s[^>]*?href="(?:#|document:)[^"]*"[^>]*>(.*?)</a>',
+                            re.DOTALL | re.IGNORECASE)
+
 
 def clean_html_for_reportlab(html_content: str) -> str:
     """Strip WeasyPrint/Pygments markup and translate tags to ReportLab equivalents."""
@@ -17,6 +23,8 @@ def clean_html_for_reportlab(html_content: str) -> str:
     html_content = re.sub(r'<span[^>]*>(.*?)</span>', r'\1', html_content, flags=re.DOTALL)
     html_content = re.sub(r'<div[^>]*class="[^"]*"[^>]*>(.*?)</div>', r'\1', html_content, flags=re.DOTALL)
     html_content = re.sub(r'<div[^>]*>(.*?)</div>', r'\1', html_content, flags=re.DOTALL)
+
+    html_content = _INTERNAL_LINK.sub(r'\1', html_content)
 
     def clean_link(match):
         href = re.search(r'href="([^"]+)"', match.group(1))
