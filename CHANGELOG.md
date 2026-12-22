@@ -1,3 +1,18 @@
+# [0.26.0](https://github.com/easytocloud/Mac-letterhead/compare/v0.25.0...v0.26.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** resolve open Dependabot advisories ([e44c8e0](https://github.com/easytocloud/Mac-letterhead/commit/e44c8e02e70692cd9e6a66f5b811a2c6a51f10aa))
+* render documents with in-page links in the ReportLab backend ([93ce7d5](https://github.com/easytocloud/Mac-letterhead/commit/93ce7d509ee0a3a8b0b1335f36fb7890348c14fe)), closes [#heading](https://github.com/easytocloud/Mac-letterhead/issues/heading)
+* stop the ReportLab backend losing headings and table content ([0c628f4](https://github.com/easytocloud/Mac-letterhead/commit/0c628f41e70c8d64d3d75f438117ead16caea51d))
+* stop the ReportLab backend losing list, quote and code text ([e3fe680](https://github.com/easytocloud/Mac-letterhead/commit/e3fe680518e0ec284bcab9ccfa2a801adaeb309d))
+
+
+### Features
+
+* support Python 3.13 and 3.14 ([e7fcf00](https://github.com/easytocloud/Mac-letterhead/commit/e7fcf000a46faf21805aabc9398faac7f71b2918))
+
 # [0.25.0](https://github.com/easytocloud/Mac-letterhead/compare/v0.24.4...v0.25.0) (2026-10-28)
 
 
