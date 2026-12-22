@@ -28,7 +28,7 @@ dependencies = [
     "pyobjc-core>=11.1,<14",
     "importlib-resources; python_version < '3.9'",
     "pymupdf>=1.25.4,<3",
-    "reportlab>=3.6.0",
+    "reportlab>=4.0.0",
     "markdown>=3.7",
     "pycmarkgfm>=1.2.0",
     "html5lib>=1.1,<2",

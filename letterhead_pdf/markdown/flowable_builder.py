@@ -2,12 +2,14 @@
 Convert parsed HTML to ReportLab flowables.
 """
 
+import html
 import logging
+import math
 import re
-from typing import List
+from typing import List, Optional
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import (
@@ -45,6 +47,10 @@ def build_styles():
                                leading=16, alignment=TA_LEFT, spaceBefore=8, spaceAfter=4, keepWithNext=True))
     styles.add(ParagraphStyle('CustomHeading3', fontName='Helvetica-Bold', fontSize=10,
                                leading=14, alignment=TA_LEFT, spaceBefore=6, spaceAfter=3, keepWithNext=True))
+    # Levels 4-6 share one style, as in defaults.css.
+    styles.add(ParagraphStyle('CustomHeading4', fontName='Helvetica-Bold', fontSize=9,
+                               leading=12, alignment=TA_LEFT, spaceBefore=6, spaceAfter=3, keepWithNext=True))
+    styles.add(ParagraphStyle('TableCell', fontName='Helvetica', fontSize=9, leading=11))
     styles.add(ParagraphStyle('BulletItem', parent=styles['Normal'], leftIndent=20, firstLineIndent=0))
     styles.add(ParagraphStyle('NumberItem', parent=styles['Normal'], leftIndent=20, firstLineIndent=0))
     styles.add(ParagraphStyle('Blockquote', parent=styles['Normal'],
@@ -107,8 +113,51 @@ def extract_images(html_content: str):
     return html_content, images
 
 
-def markdown_to_flowables(html_content: str, styles) -> List:
-    """Convert HTML (from a Markdown conversion) to a list of ReportLab flowables."""
+_TABLE_CELL = re.compile(r'<t[dh]([^>]*)>(.*?)</t[dh]>')
+_CELL_ALIGN = re.compile(r'(?:align="|text-align:\s*)(left|center|right)')
+_ALIGNMENTS = {'left': TA_LEFT, 'center': TA_CENTER, 'right': TA_RIGHT}
+_CELL_PADDING = 6
+
+
+def _table_cell(attrs: str, content: str, styles) -> Paragraph:
+    """Build one table cell from its tag attributes and inner HTML."""
+    align = _CELL_ALIGN.search(attrs)
+    style = ParagraphStyle('AlignedTableCell', parent=styles['TableCell'],
+                           alignment=_ALIGNMENTS[align.group(1) if align else 'left'])
+    try:
+        return Paragraph(content, style)
+    except ValueError:
+        # Raw HTML that ReportLab cannot parse: show it rather than fail the document.
+        return Paragraph(html.escape(html.unescape(content)), style)
+
+
+def _column_widths(rows: list, available_width: Optional[float]) -> list:
+    """Fit columns to their content, narrowing the widest if the table is too wide."""
+    widths = [0] * max(len(row) for row in rows)
+    for row in rows:
+        for col, cell in enumerate(row):
+            cell.wrap(100000, 100000)
+            widths[col] = max(widths[col], math.ceil(max(cell.getActualLineWidths0(), default=0)) + 1)
+    widths = [width + 2 * _CELL_PADDING for width in widths]
+
+    if available_width is None or sum(widths) <= available_width:
+        return widths
+
+    # Columns narrower than an equal share keep their width; the rest split what is left.
+    remaining, columns = available_width, len(widths)
+    fitted = list(widths)
+    for col in sorted(range(len(widths)), key=widths.__getitem__):
+        fitted[col] = min(widths[col], remaining / columns)
+        remaining -= fitted[col]
+        columns -= 1
+    return fitted
+
+
+def markdown_to_flowables(html_content: str, styles, available_width: Optional[float] = None) -> List:
+    """Convert HTML (from a Markdown conversion) to a list of ReportLab flowables.
+
+    Tables wider than available_width (points) are narrowed to fit it.
+    """
     flowables = []
 
     html_content, images = extract_images(html_content)
@@ -140,6 +189,10 @@ def markdown_to_flowables(html_content: str, styles) -> List:
         elif line.startswith('<h3>'):
             flowables.append(Paragraph(line.replace('<h3>', '').replace('</h3>', ''), styles['CustomHeading3']))
             flowables.append(Spacer(1, 4))
+
+        elif line.startswith(('<h4>', '<h5>', '<h6>')):
+            flowables.append(Paragraph(re.sub(r'</?h[4-6]>', '', line), styles['CustomHeading4']))
+            flowables.append(Spacer(1, 3))
 
         elif line.startswith('<p>'):
             text = line.replace('<p>', '').replace('</p>', '')
@@ -210,11 +263,9 @@ def markdown_to_flowables(html_content: str, styles) -> List:
                     row = []
                     k = j + 1
                     while k < len(lines) and lines[k].strip() != '</tr>':
-                        cell = lines[k].strip()
-                        if cell.startswith('<td>') or cell.startswith('<th>'):
-                            cell = cell.replace('<td>', '').replace('</td>', '')
-                            cell = cell.replace('<th>', '').replace('</th>', '')
-                            row.append(cell)
+                        cell = _TABLE_CELL.match(lines[k].strip())
+                        if cell:
+                            row.append(_table_cell(cell.group(1), cell.group(2), styles))
                         k += 1
                     j = k
                     if row:
@@ -222,16 +273,15 @@ def markdown_to_flowables(html_content: str, styles) -> List:
                 j += 1
             i = j
             if data:
-                t = Table(data)
+                t = Table(data, colWidths=_column_widths(data, available_width), splitInRow=1)
                 t.setStyle(TableStyle([
-                    ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
-                    ('FONTSIZE', (0, 0), (-1, -1), 9),
+                    ('VALIGN', (0, 0), (-1, -1), 'TOP'),
                     ('GRID', (0, 0), (-1, -1), 0.25, colors.black),
                     ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-                    ('TOPPADDING', (0, 0), (-1, -1), 6),
-                    ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-                    ('LEFTPADDING', (0, 0), (-1, -1), 6),
-                    ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+                    ('TOPPADDING', (0, 0), (-1, -1), _CELL_PADDING),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), _CELL_PADDING),
+                    ('LEFTPADDING', (0, 0), (-1, -1), _CELL_PADDING),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), _CELL_PADDING),
                 ]))
                 flowables.append(t)
                 flowables.append(Spacer(1, 12))
